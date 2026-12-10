@@ -174,7 +174,7 @@ class AssetPlacementManagerNode:
     RETURN_TYPES = ("STRING", "STRING", "INT")
     RETURN_NAMES = ("completed_3d_manifest_json", "placement_report", "asset_count")
     FUNCTION = "manage_placement"
-    CATEGORY = "Geekatplay GameAssetMake/Engine-Bridge"
+    CATEGORY = "Geekatplay Studio - Vladimir Chopine/GameAssetMake/Engine-Bridge"
 
     def manage_placement(self, snap_to_terrain=True, resolve_overlaps=True, normalize_scales=True,
                          assets_manifest_json="", terrain_manifest_json="",

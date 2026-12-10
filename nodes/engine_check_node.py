@@ -87,7 +87,7 @@ class EngineConnectionCheckNode:
     RETURN_TYPES = ("BOOLEAN", "STRING")
     RETURN_NAMES = ("engine_online", "status_message")
     FUNCTION = "check_connection"
-    CATEGORY = "Geekatplay GameAssetMake/Engine-Bridge"
+    CATEGORY = "Geekatplay Studio - Vladimir Chopine/GameAssetMake/Engine-Bridge"
     OUTPUT_NODE = True
 
     @classmethod

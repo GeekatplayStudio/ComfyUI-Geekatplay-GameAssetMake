@@ -38,7 +38,7 @@ class EnvironmentAssetExportNode:
     RETURN_TYPES = ("STRING", "STRING")
     RETURN_NAMES = ("completed_3d_manifest_json", "file_path")
     FUNCTION = "export_environment"
-    CATEGORY = "Geekatplay GameAssetMake/Environment"
+    CATEGORY = "Geekatplay Studio - Vladimir Chopine/GameAssetMake/Environment"
     OUTPUT_NODE = True
 
     def export_environment(self, asset_type, asset_name, image=None, file_path="",

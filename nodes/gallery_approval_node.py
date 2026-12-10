@@ -99,7 +99,7 @@ class GalleryApprovalNode:
     RETURN_TYPES = ("STRING", "STRING", "INT")
     RETURN_NAMES = ("approved_assets_json", "image_paths_json", "approved_count")
     FUNCTION = "process_approval"
-    CATEGORY = "Geekatplay GameAssetMake/Gallery"
+    CATEGORY = "Geekatplay Studio - Vladimir Chopine/GameAssetMake/Gallery"
     OUTPUT_NODE = True
 
     def process_approval(self, images, asset_manifest_json, approval_mode="Approve All (Auto)", user_selection_override="", extra_pnginfo=None, unique_id=None):

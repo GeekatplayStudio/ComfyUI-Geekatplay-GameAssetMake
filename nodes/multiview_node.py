@@ -89,7 +89,7 @@ class OrthographicMultiViewNode:
     RETURN_TYPES = ("IMAGE", "STRING", "INT")
     RETURN_NAMES = ("view_images", "manifest_with_views_json", "view_count")
     FUNCTION = "generate_views"
-    CATEGORY = "Geekatplay GameAssetMake/Concepts"
+    CATEGORY = "Geekatplay Studio - Vladimir Chopine/GameAssetMake/Concepts"
 
     def _render_one(self, model, clip, vae, positive_text, negative_text,
                     width, height, channels, seed, steps, cfg, sampler_name, scheduler):

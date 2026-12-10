@@ -119,7 +119,7 @@ class TerrainTextureFromHeightmapNode:
     RETURN_TYPES = ("IMAGE", "IMAGE", "IMAGE", "IMAGE")
     RETURN_NAMES = ("terrain_texture", "normal_map", "roughness_map", "ao_map")
     FUNCTION = "build_texture"
-    CATEGORY = "Geekatplay GameAssetMake/Environment"
+    CATEGORY = "Geekatplay Studio - Vladimir Chopine/GameAssetMake/Environment"
 
     def build_texture(self, heightmap, season="summer", resolution=1024,
                       slope_rock_strength=1.0, snow_line=0.88,

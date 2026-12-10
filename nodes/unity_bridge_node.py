@@ -34,7 +34,7 @@ class UnityEngineBridgeNode:
     RETURN_TYPES = ("STRING", "INT", "BOOLEAN")
     RETURN_NAMES = ("unity_import_payload_json", "imported_count", "success")
     FUNCTION = "send_to_unity"
-    CATEGORY = "Geekatplay GameAssetMake/Engine-Bridge"
+    CATEGORY = "Geekatplay Studio - Vladimir Chopine/GameAssetMake/Engine-Bridge"
     OUTPUT_NODE = True
 
     @classmethod

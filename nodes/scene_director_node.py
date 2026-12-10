@@ -245,7 +245,7 @@ class SceneDirectorNode:
     RETURN_NAMES = ("llm_breakdown_json", "terrain_description", "terrain_texture_prompt",
                     "skydome_prompt", "scene_layout_json", "environment_json", "asset_count")
     FUNCTION = "direct_scene"
-    CATEGORY = "Geekatplay GameAssetMake/Planner"
+    CATEGORY = "Geekatplay Studio - Vladimir Chopine/GameAssetMake/Planner"
 
     def direct_scene(self, scene_prompt, target_asset_count=14, art_style="Stylized Low Poly",
                      scene_size_m=200.0, seed=0, use_ollama=True,

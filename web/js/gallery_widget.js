@@ -212,7 +212,7 @@ app.registerExtension({
     name: "Geekatplay.GameAssetMake.WidgetIntegrity",
 
     async beforeRegisterNodeDef(nodeType, nodeData) {
-        if (!String(nodeData?.category || "").startsWith("Geekatplay GameAssetMake")) return;
+        if (!String(nodeData?.category || "").startsWith("Geekatplay Studio - Vladimir Chopine/GameAssetMake")) return;
         NODE_DEFS[nodeData.name] = nodeData;
 
         // "Reset fields to defaults" / cache clearing, straight from the node menu

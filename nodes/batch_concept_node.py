@@ -118,7 +118,7 @@ class BatchConceptGeneratorNode:
     RETURN_TYPES = ("IMAGE", "STRING", "INT")
     RETURN_NAMES = ("images", "generation_report_json", "image_count")
     FUNCTION = "generate_batch"
-    CATEGORY = "Geekatplay GameAssetMake/Concepts"
+    CATEGORY = "Geekatplay Studio - Vladimir Chopine/GameAssetMake/Concepts"
 
     def _render_one(self, model, clip, vae, positive_text, negative_text,
                     width, height, channels, seed, steps, cfg, sampler_name, scheduler):

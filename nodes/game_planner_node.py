@@ -598,7 +598,7 @@ class GameAssetPlannerNode:
     RETURN_TYPES = ("STRING", "STRING", "INT")
     RETURN_NAMES = ("asset_manifest_json", "prompt_list_json", "count")
     FUNCTION = "plan_assets"
-    CATEGORY = "Geekatplay GameAssetMake/Planner"
+    CATEGORY = "Geekatplay Studio - Vladimir Chopine/GameAssetMake/Planner"
 
     def plan_assets(self, game_concept_prompt, target_asset_count, art_style, seed,
                     environment_pieces=4, use_ollama=True, llm_breakdown_json="",

@@ -39,7 +39,7 @@ class SunEnvironmentNode:
     RETURN_TYPES = ("STRING", "STRING")
     RETURN_NAMES = ("environment_json", "sun_summary")
     FUNCTION = "build_environment"
-    CATEGORY = "Geekatplay GameAssetMake/Environment"
+    CATEGORY = "Geekatplay Studio - Vladimir Chopine/GameAssetMake/Environment"
 
     def build_environment(self, season="summer", time_of_day="afternoon",
                           mode="from season + time", sun_azimuth_deg=200.0,

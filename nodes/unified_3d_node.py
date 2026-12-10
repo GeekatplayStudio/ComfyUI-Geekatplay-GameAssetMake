@@ -51,7 +51,7 @@ class Unified3DGeneratorNode:
     RETURN_TYPES = ("STRING", "INT")
     RETURN_NAMES = ("completed_3d_manifest_json", "asset_count")
     FUNCTION = "generate_3d_assets"
-    CATEGORY = "Geekatplay GameAssetMake/3D-Generator"
+    CATEGORY = "Geekatplay Studio - Vladimir Chopine/GameAssetMake/3D-Generator"
     OUTPUT_NODE = True
 
     def generate_3d_assets(self, approved_assets_json, engine="tripo", output_format="FBX", default_topology="quad", target_face_count=15000, dry_run_mock=True, tripo_api_key="", meshy_api_key="", hitem3d_access_key="", hitem3d_secret_key="", remember_keys=True):

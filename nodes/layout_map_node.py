@@ -44,7 +44,7 @@ class LayoutMapPreviewNode:
     RETURN_TYPES = ("IMAGE", "STRING")
     RETURN_NAMES = ("layout_map", "map_path")
     FUNCTION = "render_map"
-    CATEGORY = "Geekatplay GameAssetMake/Planner"
+    CATEGORY = "Geekatplay Studio - Vladimir Chopine/GameAssetMake/Planner"
     OUTPUT_NODE = True
 
     def render_map(self, scene_layout_json, map_size_px=1024, show_labels=True):

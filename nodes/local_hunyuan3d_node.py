@@ -82,7 +82,7 @@ class LocalHunyuan3DGeneratorNode:
     RETURN_TYPES = ("STRING", "INT")
     RETURN_NAMES = ("completed_3d_manifest_json", "asset_count")
     FUNCTION = "generate_local"
-    CATEGORY = "Geekatplay GameAssetMake/3D-Generator"
+    CATEGORY = "Geekatplay Studio - Vladimir Chopine/GameAssetMake/3D-Generator"
     OUTPUT_NODE = True
 
     def generate_local(self, model, clip_vision, vae, approved_assets_json,

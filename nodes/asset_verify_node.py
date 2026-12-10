@@ -186,7 +186,7 @@ class SingleObjectGuardrailNode:
     RETURN_TYPES = ("IMAGE", "STRING", "STRING", "BOOLEAN")
     RETURN_NAMES = ("verified_images", "asset_manifest_json", "verification_report_json", "all_passed")
     FUNCTION = "verify"
-    CATEGORY = "Geekatplay GameAssetMake/Guardrails"
+    CATEGORY = "Geekatplay Studio - Vladimir Chopine/GameAssetMake/Guardrails"
 
     def _verify_one(self, img, is_character, verification, ollama_url, ollama_model):
         details = {}

@@ -97,7 +97,7 @@ class TerrainUpscaleNode:
     RETURN_TYPES = ("IMAGE", "INT")
     RETURN_NAMES = ("heightmap", "resolution")
     FUNCTION = "upscale"
-    CATEGORY = "Geekatplay GameAssetMake/Environment"
+    CATEGORY = "Geekatplay Studio - Vladimir Chopine/GameAssetMake/Environment"
 
     def upscale(self, heightmap, upscale_factor="4x",
                 method="Lanczos + fractal detail (best for geometry)",

@@ -277,7 +277,7 @@ class SceneElementExtractorNode:
     RETURN_TYPES = ("IMAGE", "STRING", "STRING", "INT")
     RETURN_NAMES = ("element_images", "asset_manifest_json", "extraction_report_json", "element_count")
     FUNCTION = "extract_elements"
-    CATEGORY = "Geekatplay GameAssetMake/Extractor"
+    CATEGORY = "Geekatplay Studio - Vladimir Chopine/GameAssetMake/Extractor"
 
     def extract_elements(self, image, max_assets=12, min_object_area_pct=0.5,
                          crop_padding_pct=8.0, output_size=1024, matte_on_white=True,

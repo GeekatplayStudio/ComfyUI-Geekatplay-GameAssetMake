@@ -87,7 +87,7 @@ class TerrainMeshBuilderNode:
     RETURN_TYPES = ("STRING", "STRING", "STRING", "STRING")
     RETURN_NAMES = ("completed_3d_manifest_json", "mesh_path", "heightmap16_path", "texture_path")
     FUNCTION = "build_terrain"
-    CATEGORY = "Geekatplay GameAssetMake/Environment"
+    CATEGORY = "Geekatplay Studio - Vladimir Chopine/GameAssetMake/Environment"
     OUTPUT_NODE = True
 
     def build_terrain(self, heightmap, terrain_name="Terrain_01", grid_resolution=256,

@@ -162,7 +162,7 @@ class StyleReferenceNode:
     RETURN_TYPES = ("STRING", "STRING", "STRING")
     RETURN_NAMES = ("style_text", "styled_manifest_json", "styled_prompt_list_json")
     FUNCTION = "extract_style"
-    CATEGORY = "Geekatplay GameAssetMake/Concepts"
+    CATEGORY = "Geekatplay Studio - Vladimir Chopine/GameAssetMake/Concepts"
 
     def extract_style(self, reference_image, extraction="vlm+palette",
                       style_strength="subtle (append once)",
