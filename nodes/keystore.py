@@ -20,6 +20,7 @@ FALLBACK_PATH = os.path.join(_ROOT, "config", "api_keys.local.json")  # gitignor
 
 # Canonical credential names per provider (aliases cover Toolbox conventions)
 PROVIDER_NAMES = {
+    "rodin": ["HYPER3D_API_KEY"],
     "tripo": ["Tripo", "TRIPO_API_KEY"],
     "meshy": ["Meshy", "MESHY_API_KEY"],
     # HiTem3D issues an AK/SK pair (Client ID + Client Secret) — stored separately.
@@ -84,11 +85,11 @@ def get_key(provider):
                     secret = keyring.get_password(service, name)
                 except KeyringError:
                     secret = None
-                if secret:
+                if secret and (provider != "rodin" or secret.strip()):
                     return secret.strip()
     data = _read_fallback()
     for name in names:
-        if data.get(name):
+        if data.get(name) and (provider != "rodin" or str(data[name]).strip()):
             return str(data[name]).strip()
     for name in names:
         env = os.getenv(name.upper().replace(" ", "_").replace("-", "_"), "") or os.getenv(name, "")

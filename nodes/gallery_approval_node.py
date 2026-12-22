@@ -162,6 +162,16 @@ class GalleryApprovalNode:
         # images and you review the NEW ones instead of being auto-passed.
         has_approval = bool(selections) and approved_sig == sig
 
+        # Preview confirmation authorizes exactly one image in the displayed batch.
+        # A stale override must never fall back to automatic batch approval.
+        if "__rodin_single__" in manual_override:
+            target = manual_override["__rodin_single__"]
+            matches = [i for i, asset in enumerate(manifest) if asset.get("id") == target]
+            if (not has_approval or list(selections) != [target] or len(matches) != 1
+                    or matches[0] >= batch_size or not selections[target].get("approved")):
+                approval_mode = "PAUSE for my approval"
+                has_approval = False
+
         GROUP_MODES = {
             "Approve Characters Only": ("character",),
             "Approve Environment Only": ("environment",),

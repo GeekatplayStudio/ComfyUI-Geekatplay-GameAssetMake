@@ -1,5 +1,7 @@
 import os
 import json
+import re
+import unicodedata
 import folder_paths
 from .tripo_api import (
     submit_tripo_image_to_3d,
@@ -16,11 +18,29 @@ from .hitem3d_api import (
     poll_hitem3d_task,
     extract_model_url
 )
-from . import keystore
+from . import keystore, rodin_api
+
+def _rodin_filenames(assets, mock):
+    """Reject collisions before the first (possibly billable) submission."""
+    names = []
+    seen = set()
+    suffix = "_mock" if mock else ""
+    for idx, item in enumerate(assets):
+        asset_id = item.get("id", f"asset_{idx:02d}")
+        name = item.get("name", f"GameAsset_{idx}")
+        stem = re.sub(r"[^\w.-]", "_", f"{asset_id}_{name}")[:100]
+        filename = f"{stem}_rodin{suffix}.glb"
+        normalized = unicodedata.normalize("NFC", filename).casefold()
+        if normalized in seen:
+            raise ValueError("Rodin output names collide. Give each asset a unique ID or name.")
+        seen.add(normalized)
+        names.append(filename)
+    return names
+
 
 class Unified3DGeneratorNode:
     """
-    Executes 3D model generation, texturing, and auto-rigging tasks via Tripo3D or Meshy APIs
+    Executes 3D model generation, texturing, and auto-rigging tasks via the selected cloud API
     for each approved concept asset in the manifest batch.
     """
 
@@ -29,7 +49,7 @@ class Unified3DGeneratorNode:
         return {
             "required": {
                 "approved_assets_json": ("STRING", {"forceInput": True}),
-                "engine": (["tripo", "meshy", "hitem3d"], {"default": "tripo"}),
+                "engine": (["tripo", "meshy", "hitem3d", "rodin"], {"default": "tripo"}),
                 "output_format": (["FBX", "GLB", "OBJ"], {"default": "FBX"}),
                 "default_topology": (["quad", "triangle"], {"default": "quad"}),
                 "target_face_count": ("INT", {"default": 15000, "min": 1000, "max": 100000, "step": 1000}),
@@ -45,6 +65,12 @@ class Unified3DGeneratorNode:
                 "hitem3d_access_key": ("STRING", {"default": "", "multiline": False, "password": True, "placeholder": "Access Key (ak_...)"}),
                 "hitem3d_secret_key": ("STRING", {"default": "", "multiline": False, "password": True, "placeholder": "Secret Key (sk_...)"}),
                 "remember_keys": ("BOOLEAN", {"default": True, "label_on": "Save typed keys to OS vault", "label_off": "Use typed keys once"}),
+                "rodin_upload": (["Off", rodin_api.TRIAL, rodin_api.PERSONAL], {
+                    "default": "Off",
+                    "tooltip": "Rodin only. Upload each approved PNG to Hyper3D. A stored "
+                               "HYPER3D_API_KEY takes priority and can spend credits per asset. "
+                               "Without a key, confirm the limited public trial.",
+                }),
             }
         }
 
@@ -54,18 +80,38 @@ class Unified3DGeneratorNode:
     CATEGORY = "Geekatplay Studio - Vladimir Chopine/GameAssetMake/3D-Generator"
     OUTPUT_NODE = True
 
-    def generate_3d_assets(self, approved_assets_json, engine="tripo", output_format="FBX", default_topology="quad", target_face_count=15000, dry_run_mock=True, tripo_api_key="", meshy_api_key="", hitem3d_access_key="", hitem3d_secret_key="", remember_keys=True):
+    def generate_3d_assets(
+        self, approved_assets_json, engine="tripo", output_format="FBX", default_topology="quad",
+        target_face_count=15000, dry_run_mock=True, tripo_api_key="", meshy_api_key="",
+        hitem3d_access_key="", hitem3d_secret_key="", remember_keys=True, rodin_upload="Off",
+    ):
         try:
             assets = json.loads(approved_assets_json)
         except Exception:
             assets = []
 
-        # Typed keys win (and are persisted when remember_keys is on);
-        # otherwise keys come from the OS credential vault / env vars.
-        tripo_key = keystore.resolve_key("tripo", tripo_api_key, remember_keys)
-        meshy_key = keystore.resolve_key("meshy", meshy_api_key, remember_keys)
-        hitem3d_access, hitem3d_secret = keystore.resolve_hitem3d_keys(
-            hitem3d_access_key, hitem3d_secret_key, remember_keys)
+        if engine == "rodin":
+            if output_format != "GLB":
+                raise ValueError("Rodin requires GLB output.")
+            if any(item.get("include_rigging") and item.get("rig_type", "biped") != "none"
+                   for item in assets):
+                raise ValueError("Rodin generates static meshes. Turn off Auto-Rig in the Gallery.")
+            rodin_names = _rodin_filenames(assets, dry_run_mock)
+            if assets and not dry_run_mock:
+                rodin_key = keystore.get_key("rodin").strip() or rodin_api.PUBLIC_KEY
+                trial = rodin_key == rodin_api.PUBLIC_KEY
+                mode = rodin_api.TRIAL if trial else rodin_api.PERSONAL
+                if rodin_upload != mode:
+                    raise ValueError(f"Rodin: no images uploaded. To send {len(assets)} approved "
+                                     f"image(s) to Hyper3D, set rodin_upload to '{mode}'.")
+                print(f"[Rodin] {mode} to Hyper3D: {len(assets)} approved image(s).")
+        else:
+            # Typed keys win (and are persisted when remember_keys is on);
+            # otherwise keys come from the OS credential vault / env vars.
+            tripo_key = keystore.resolve_key("tripo", tripo_api_key, remember_keys)
+            meshy_key = keystore.resolve_key("meshy", meshy_api_key, remember_keys)
+            hitem3d_access, hitem3d_secret = keystore.resolve_hitem3d_keys(
+                hitem3d_access_key, hitem3d_secret_key, remember_keys)
 
         output_dir = os.path.join(folder_paths.get_output_directory(), "3d_game_assets")
         os.makedirs(output_dir, exist_ok=True)
@@ -81,7 +127,10 @@ class Unified3DGeneratorNode:
             inc_rigging = item.get("include_rigging", False)
             rig_type = item.get("rig_type", "biped")
 
-            model_filename = f"{asset_id}_{asset_name.replace(' ', '_')}.{output_format.lower()}"
+            if engine == "rodin":
+                model_filename = rodin_names[idx]
+            else:
+                model_filename = f"{asset_id}_{asset_name.replace(' ', '_')}.{output_format.lower()}"
             model_dest_path = os.path.join(output_dir, model_filename)
 
             if dry_run_mock:
@@ -94,7 +143,12 @@ class Unified3DGeneratorNode:
                 status_msg = "SKIPPED_NO_SOURCE_IMAGE"
             else:
                 try:
-                    if engine == "tripo" and tripo_key:
+                    if engine == "rodin":
+                        gallery = os.path.join(folder_paths.get_temp_directory(), "geekatplay_gallery")
+                        rodin_api.generate_rodin_glb(rodin_key, img_path, gallery, model_dest_path,
+                                                      default_topology, target_face_count, inc_texture)
+                        status_msg = "LIVE_SUCCESS"
+                    elif engine == "tripo" and tripo_key:
                         task_id = submit_tripo_image_to_3d(
                             tripo_key,
                             img_path,
@@ -163,12 +217,26 @@ class Unified3DGeneratorNode:
                     else:
                         status_msg = "SKIPPED_NO_API_KEY"
                 except Exception as e:
-                    status_msg = f"ERROR: {str(e)}"
-                    # Fallback file creation to allow pipeline continuity
-                    with open(model_dest_path, "w") as f:
-                        f.write(f"# FALLBACK FILE: {str(e)}")
+                    if engine == "rodin":
+                        # Transport exceptions can include signed URLs or credentials.
+                        reason = str(e) if isinstance(e, rodin_api.RodinError) else "request failed"
+                        hint = ("Public trial: configure HYPER3D_API_KEY to retry with your own key."
+                                if trial else "Personal key: check your account before retrying.")
+                        if isinstance(e, (rodin_api.RodinInputError, rodin_api.RodinDownloadError)):
+                            status_msg = f"ERROR: Rodin {reason}"
+                        else:
+                            status_msg = f"ERROR: Rodin {reason}. {hint}"
+                    else:
+                        status_msg = f"ERROR: {str(e)}"
+                        # Fallback file creation to allow pipeline continuity
+                        with open(model_dest_path, "w") as f:
+                            f.write(f"# FALLBACK FILE: {str(e)}")
 
             completed_item = dict(item)
+            if engine == "rodin" and status_msg not in ("LIVE_SUCCESS", "MOCK_SUCCESS"):
+                # Never let the bridges pick up a stale mesh from a prior run.
+                completed_item.pop("source_file", None)
+                model_dest_path = ""
             completed_item["model_path"] = model_dest_path
             completed_item["model_format"] = output_format
             completed_item["engine_used"] = engine

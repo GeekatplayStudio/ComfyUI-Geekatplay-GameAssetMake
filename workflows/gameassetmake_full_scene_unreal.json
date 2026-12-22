@@ -578,9 +578,10 @@
     "",
     "",
     "",
-    true
+    true,
+    "Off"
    ],
-   "title": "3D Generator (Tripo/Meshy/HiTem3D, keys from vault)"
+   "title": "3D Generator (Tripo/Meshy/HiTem3D/Rodin, keys from vault)"
   },
   {
    "id": 32,

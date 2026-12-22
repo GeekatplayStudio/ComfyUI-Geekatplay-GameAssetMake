@@ -95,7 +95,7 @@ Every delivery now flows through the **Placement Manager** node, the single auth
 - The prompt drives the **environment**: say *"medieval village at sunset in winter"* and the director detects season + time of day, then: the terrain's ground texture prompt becomes seasonal (snow on peaks, frozen paths — baked onto the terrain mesh), the skydome prompt becomes a winter sunset sky, and the **sun position is computed for that season and hour** (winter sunset ≈ azimuth 265°, elevation 2°, warm orange). The Unreal bridge carries this as `environment_json`, and the plugin **sets a DirectionalLight in the level** to match — imported terrain, sky, and lighting all agree.
 - Ground-texture-to-terrain pairing follows the two-step approach from the author's [ai-terrain](https://github.com/GeekatplayStudio/ai-terrain) project: texture generated to match the terrain description and elevation zones, then baked into the terrain `.glb` with matching UVs.
 
-The 3D provider (**Tripo3D / Meshy / HiTem3D**) is one global `engine` choice on the 3D Generator node — no more per-provider workflow duplicates. Unity delivery for terrain/skydome/textures: swap the bridge node for the Unity one.
+The 3D provider (**Tripo3D / Meshy / HiTem3D / Rodin**) is one global `engine` choice on the 3D Generator node — no more per-provider workflow duplicates. Unity delivery for terrain/skydome/textures: swap the bridge node for the Unity one.
 
 ## ✂️ One image → whole asset pack
 
@@ -159,10 +159,10 @@ Two interchangeable ways to turn approved concepts into meshes — both feed the
 
 | | Cloud (`gameassetmake_unreal/unity.json`) | Local (`gameassetmake_local_hunyuan3d_*.json`) |
 |---|---|---|
-| Provider | Tripo3D / Meshy / HiTem3D | **Hunyuan3D 2.1** on your own GPU |
-| API key | required | **none** |
-| Cost | consumes credits | free |
-| Output | `.FBX`/`.GLB`, PBR textures, auto-rigging | `.glb` geometry + vertex colors |
+| Provider | Tripo3D / Meshy / HiTem3D / Rodin | **Hunyuan3D 2.1** on your own GPU |
+| API key | required except for the limited Rodin trial | **none** |
+| Cost | can consume credits per asset | free |
+| Output | `.FBX`/`.GLB`, PBR textures, provider-specific auto-rigging | `.glb` geometry + vertex colors |
 | Privacy | images uploaded | nothing leaves your machine |
 
 The local workflow needs **`hunyuan_3d_v2.1.safetensors`** in `ComfyUI/models/checkpoints/` ([download](https://huggingface.co/Comfy-Org/hunyuan3D_2.1_repackaged/resolve/main/hunyuan_3d_v2.1.safetensors), ~7.4 GB). It loads through an `ImageOnlyCheckpointLoader` (MODEL / CLIP_VISION / VAE) into the **🖥️ Local 3D Generator**, which loops over every approved asset — CLIP-Vision encode → Hunyuan3D conditioning → KSampler (30 steps, cfg 5) → voxel decode → mesh → `.glb`. Rigging and PBR texture maps are cloud-only features; use the API workflow when you need those.
@@ -172,6 +172,7 @@ The local workflow needs **`hunyuan_3d_v2.1.safetensors`** in `ComfyUI/models/ch
 Keys are **never saved in workflow JSON** — share workflows freely, they leak nothing.
 Type a key into the 3D Generator once with `remember_keys` ON and it's stored in the **OS credential vault** (Windows Credential Manager / macOS Keychain). After that the fields stay empty and keys load automatically. Keys saved by the ComfyUI-Blender-Toolbox Credential Manager are also picked up.
 
+- **Rodin** uses [separate upload confirmation](../README.md#rodin-image-to-glb) and static GLB output. Choose GLB and disable Auto-Rig. With a stored or environment `HYPER3D_API_KEY`, confirm personal use (may cost credits). With no key, confirm the rate- and usage-limited public trial. No Rodin key goes in a widget.
 - **Tripo3D / Meshy**: one field each — `tripo_api_key`, `meshy_api_key`
 - **HiTem3D**: **two separate fields** — `hitem3d_access_key` (`ak_...`) and `hitem3d_secret_key` (`sk_...`). Per the [HiTem3D docs](https://docs.hi3d.ai/en/api/api-reference/list/get-token), these are your Client ID and Client Secret; the node sends them as `Basic base64(access:secret)` to `/open-api/v1/auth/token` and uses the returned bearer token. **Both are required** — filling only one gives an error naming the missing half.
 

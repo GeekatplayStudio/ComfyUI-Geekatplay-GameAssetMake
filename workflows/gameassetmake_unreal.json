@@ -386,9 +386,10 @@
     "",
     "",
     "",
-    true
+    true,
+    "Off"
    ],
-   "title": "3D Generator — pick engine: Tripo / Meshy / HiTem3D (keys auto-load from vault)"
+   "title": "3D Generator — pick engine: Tripo / Meshy / HiTem3D / Rodin (keys auto-load from vault)"
   },
   {
    "id": 55,

@@ -117,7 +117,13 @@ function sanitizeGraphWidgetValues(graphData) {
     for (const node of graphData?.nodes || []) {
         const def = NODE_DEFS[node.type];
         if (!def || !Array.isArray(node.widgets_values)) continue;
-        const expected = expectedWidgetSlots(def).length;
+        const slots = expectedWidgetSlots(def);
+        const expected = slots.length;
+        // Preserve all old positional values. Saved graphs cannot approve an upload.
+        if (node.type === "Unified3DGeneratorNode" && slots.at(-1) === "rodin_upload"
+                && node.widgets_values.length >= expected - 1) {
+            node.widgets_values[expected - 1] = "Off";
+        }
         if (node.widgets_values.length <= expected) continue;
         const dropped = node.widgets_values.slice(expected);
         // Only ever drop padding, never real settings.
@@ -594,7 +600,7 @@ function openModelPreview(model, generatorNode) {
                     Don't like it? Adjust and regenerate just this asset:</div>
                 <label>Engine
                     <select data-p="engine">
-                        ${["tripo", "meshy", "hitem3d"].map(e =>
+                        ${["tripo", "meshy", "hitem3d", "rodin"].map(e =>
                             `<option value="${e}" ${model.engine === e ? "selected" : ""}>${e}</option>`).join("")}
                     </select></label>
                 <label>Format
@@ -715,7 +721,46 @@ function regenerateSingleAsset(model, generatorNode, modal) {
     const note = modal.querySelector('[data-role="note"]');
     const val = sel => modal.querySelector(`[data-p="${sel}"]`);
 
-    // 1) push the tweaked parameters onto the 3D Generator node.
+    if (val("engine").value === "rodin") {
+        const widget = name => generatorNode.widgets?.find(w => w.name === name)?.value;
+        if (val("format").value !== "GLB" || val("rig")?.checked) {
+            note.textContent = "Rodin needs GLB with Auto-Rig off.";
+            return;
+        }
+        if (!widget("dry_run_mock")) {
+            const mode = widget("rodin_upload");
+            if (!mode || mode === "Off") {
+                note.textContent = "Confirm rodin_upload on the 3D Generator first.";
+                return;
+            }
+            if (!window.confirm(`Rodin: ${mode} to Hyper3D for "${model.name}"?`)) return;
+        }
+    }
+
+    // Check the Gallery before changing providers or queuing a single re-roll.
+    //    Resolved from THIS generator's own graph, so a second workflow tab
+    //    can't receive the approval meant for this one.
+    const galleryNode = galleryForGenerator(generatorNode);
+    const gc = galleryNode ? GALLERY_STATE.get(galleryNode)?.container : null;
+    const sig = gc?.dataset?.batchSignature;
+    if (!gc || !sig) {
+        note.textContent = galleryNode
+            ? "⚠ No concept batch loaded on the Gallery node yet — queue the workflow first."
+            : "⚠ Could not tell which Gallery node feeds this generator — regenerate from the Gallery instead.";
+        return;
+    }
+    const ow = galleryNode.widgets?.find(w => w.name === "user_selection_override");
+    const selection = { __batch__: sig };
+    if (val("engine").value === "rodin") {
+        const linked = galleryNode.inputs?.some(i => i.name === "user_selection_override" && i.link != null);
+        if (!ow || linked || !model.id || String(model.id).startsWith("__")) {
+            note.textContent = "Cannot restrict this upload to one asset. Review it in the Gallery.";
+            return;
+        }
+        selection.__rodin_single__ = model.id;
+    }
+
+    // Push the tweaked parameters onto the 3D Generator node.
     //    Values are checked against the widget's own option list first: writing
     //    `wdg.value` blind is what let an out-of-list value (a Meshy-only format
     //    on a HiTem3D run, say) sit in the node and reach the server, where it
@@ -736,20 +781,6 @@ function regenerateSingleAsset(model, generatorNode, modal) {
     setW("default_topology", val("topology").value);
     setW("target_face_count", Number(val("faces").value) || 15000);
 
-    // 2) approve ONLY this asset on the Gallery node (same batch signature,
-    //    so the concept images are reused and just this mesh is regenerated).
-    //    Resolved from THIS generator's own graph, so a second workflow tab
-    //    can't receive the approval meant for this one.
-    const galleryNode = galleryForGenerator(generatorNode);
-    const gc = galleryNode ? GALLERY_STATE.get(galleryNode)?.container : null;
-    const sig = gc?.dataset?.batchSignature;
-    if (!gc || !sig) {
-        note.textContent = galleryNode
-            ? "⚠ No concept batch loaded on the Gallery node yet — queue the workflow first."
-            : "⚠ Could not tell which Gallery node feeds this generator — regenerate from the Gallery instead.";
-        return;
-    }
-    const selection = { __batch__: sig };
     selection[model.id] = {
         approved: true,
         include_texture: val("texture").checked,
@@ -758,7 +789,6 @@ function regenerateSingleAsset(model, generatorNode, modal) {
     };
     const payloadStr = JSON.stringify(selection);
     gc.dataset.payload = payloadStr;
-    const ow = galleryNode.widgets?.find(w => w.name === "user_selection_override");
     if (ow) setWidgetValue(galleryNode, ow, payloadStr);
 
     note.textContent = `Queued: regenerating "${model.name}" only. Watch the queue — the new model will appear in the results list.`;
