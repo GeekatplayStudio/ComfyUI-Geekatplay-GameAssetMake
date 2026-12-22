@@ -54,7 +54,7 @@ NODE_CLASS_MAPPINGS = {
 NODE_DISPLAY_NAME_MAPPINGS = {
     "GameAssetPlannerNode": "🎮 GameAssetMake Asset Planner (AI Breakdown)",
     "GalleryApprovalNode": "🖼️ GameAssetMake Asset Gallery & Approval UI",
-    "Unified3DGeneratorNode": "🧊 GameAssetMake 3D Generator (Tripo / Meshy / Hitem3D)",
+    "Unified3DGeneratorNode": "🧊 GameAssetMake 3D Generator (Tripo / Meshy / Hitem3D / Rodin)",
     "UnrealEngineBridgeNode": "⚡ GameAssetMake Unreal Engine Bridge",
     "UnityEngineBridgeNode": "📦 GameAssetMake Unity Engine Bridge",
     "EngineConnectionCheckNode": "🔌 GameAssetMake Engine Connection Check",

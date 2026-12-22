@@ -16,7 +16,7 @@ Created and maintained by **Vladimir Chopine** — [Geekatplay Studio](https://w
 
 > *"3D dungeon crawler with one hero, giant spiders, chests, wall torches, and stone pillars"*
 
-...and the pipeline breaks it into a structured inventory of 10–50 individual assets (heroes, enemies, weapons, props, structures), generates one isolated concept image per asset, lets you review and approve them in an interactive gallery, sends the approved ones to **Tripo3D**, **Meshy**, or **Hitem3D** for image-to-3D generation (with PBR textures and auto-rigging), and finally delivers the finished `.FBX`/`.GLB` files straight into **Unreal Engine 5** or **Unity** — imported, materialed, collision-configured, and placed in your level/scene.
+...and the pipeline breaks it into a structured inventory of 10–50 individual assets (heroes, enemies, weapons, props, structures), generates one isolated concept image per asset, lets you review and approve them in an interactive gallery, sends the approved ones to **Tripo3D**, **Meshy**, **Hitem3D**, or **Rodin** for image-to-3D generation (PBR textures and auto-rigging depend on the provider), and finally delivers the finished `.FBX`/`.GLB` files straight into **Unreal Engine 5** or **Unity** — imported, materialed, collision-configured, and placed in your level/scene.
 
 It does **not** generate gameplay logic, levels, or code — it makes the **assets** that go into your game.
 
@@ -68,7 +68,7 @@ The **🎨 Style Reference** node distills a reference image into a compact styl
 - 🧍 **Character & rigging presets** — choose how characters are rigged (auto by category / biped / quadruped / none), and the concept-image pose follows that decision automatically. Auto-riggers need a symmetrical full-body **A-pose or T-pose**; the 3/4 hero pose that flatters a concept fuses the limbs into the torso and rigs badly.
 - 🧠 **Natural-Language Asset Planner** — one prompt becomes a full manifest of game-ready assets with names, categories, scale, collision shape, and world placement.
 - 🖼️ **Interactive Approval Gallery** — a native ComfyUI web widget to preview concept art, approve/reject per-asset, and pick 3D generation settings (engine, PBR, rigging) visually.
-- 🧊 **Multiple 3D Backends, cloud or local** — cloud: **Tripo3D** (quad topology, PBR, biped/quadruped auto-rig), **Meshy** (PBR maps, poly-count targeting), or **HiTem3D**, chosen globally on the 3D Generator. Local: **Hunyuan3D 2.1** runs entirely on your own GPU — no API, no keys, no credits, nothing uploaded. Both paths feed the same engine bridges and show a results panel listing every generated model.
+- 🧊 **Multiple 3D Backends, cloud or local** — cloud: **Tripo3D** (quad topology, PBR, biped/quadruped auto-rig), **Meshy** (PBR maps, poly-count targeting), **HiTem3D**, or **Rodin** (static GLB), chosen globally on the 3D Generator. Local: **Hunyuan3D 2.1** runs entirely on your own GPU — no API, no keys, no credits, nothing uploaded. Both paths feed the same engine bridges and show a results panel listing every generated model.
 - 🎨 **30+ Art Styles** — from Low Poly, Voxel, and PS1 Retro through Realistic PBR, Dark Fantasy, Cyberpunk, Toon/Cel Shaded, Chibi, Claymation, and more. Concepts are generated one object per image, isolated on white — props at 3/4 view, characters in a rig-ready pose, environment kit pieces straight-on with tileable edges.
 - 🎚️ **Import-only or import + scene setup** — one toggle on every exporter (Unreal and Unity). Off: assets just land in the project. On: meshes spawn at their coordinates, terrain is placed and size-verified, the **skydome becomes a real sky** (emissive sphere in Unreal, `RenderSettings.skybox` in Unity), and the sun light is configured. Applies to objects, terrain, and sky alike.
 - 📐 **Placement Manager** — the single authority for engine delivery: imports in the right order (terrain → sky → assets), normalizes every AI mesh to its intended real-world size by measuring its actual bounds in the engine, fits the layout to the terrain (see above), and nudges overlapping **props** apart while holding buildings on their layout positions. One failing asset no longer aborts the batch.
@@ -119,6 +119,7 @@ ComfyUI-Geekatplay-GameAssetMake/
 │   ├── game_planner_node.py          # 🎮 Asset Planner
 │   ├── gallery_approval_node.py      # 🖼️ Gallery & Approval UI
 │   ├── tripo_api.py                  # Tripo3D API client
+│   ├── rodin_api.py                  # Rodin image-to-GLB client
 │   ├── meshy_api.py                  # Meshy API client
 │   ├── hitem3d_api.py                # HiTem3D API client (two-key auth)
 │   ├── keystore.py                   # 🔑 Secure key storage (OS credential vault)
@@ -230,6 +231,24 @@ $env:MESHY_API_KEY = "your_meshy_key"
 
 ...or simply paste them into the **🧊 GameAssetMake 3D Generator** node's `tripo_api_key` / `meshy_api_key` fields (HiTem3D: `hitem3d_access_key` + `hitem3d_secret_key`, both required). Typed keys are saved to the OS credential vault automatically (`remember_keys` is on by default) — enter each one once and every workflow picks it up from then on, nothing is stored in workflow JSON. Until you add keys, leave `dry_run_mock` **ON** — the pipeline still runs end-to-end and produces placeholder mesh files so you can validate the workflow for free (the engine bridges automatically refuse to ship these placeholders into Unreal/Unity).
 
+#### Rodin image to GLB
+
+Use the existing **3D Generator** with the Gallery. Start with one prop and leave `dry_run_mock` on to check the wiring without sending anything to Rodin.
+
+1. Choose `rodin`, set `output_format` to **GLB** and turn off Auto-Rig. Each approved Gallery PNG becomes one static [Gen-2.5-Low](https://docs.hyper3d.ai/en/api-specification/rodin-gen2-5) job. The node passes through the topology and face target. Toggle PBR off for geometry only.
+2. Set `rodin_upload` to match the key available on the ComfyUI server. **Off** blocks live Rodin uploads. A mismatch stops before uploading and tells you which confirmation is needed.
+   - **Upload with public trial** applies when no nonblank key is configured. The [public evaluation key](https://github.com/DeemosTech/rodin3d-skills/blob/main/skills/rodin3d-skill/SKILL.md#free-test-key) (`vibecoding`) is used only at request time. Usage and rate limits apply. Availability is not guaranteed.
+   - **Upload with personal key (may spend credits)** authorizes potentially billable generation for **each** approved image. Set `HYPER3D_API_KEY` before launching ComfyUI or use the OS vault (service `Geekatplay-GameAssetMake`, account `HYPER3D_API_KEY`). The existing key store checks vaults and local fallback before the environment. A personal key takes priority. Keep it out of workflows.
+3. Use **PAUSE for my approval**, review the selection and turn off `dry_run_mock` only when ready to upload to Hyper3D. Check these settings in presets, which may already use live APIs. Automatic approval can send a whole batch. The confirmation remains active for subsequent runs until you turn it off or reload the graph in the UI.
+
+Preview the GLB in the results panel. A single Rodin re-roll pauses for review if the Gallery batch changed or the selection no longer identifies exactly one asset. Custom manifests need distinct output names even after punctuation replacement, truncation and case folding.
+
+If a trial reaches its limits, you can configure your own [API key](https://hyper3d.ai/api-dashboard), confirm personal use and retry. The node never switches keys on failure or retries a submission automatically. A timeout can leave a job running. Check your account before resubmitting.
+
+**Recover a completed download.** The node retries transient result errors up to twice, without repeating generation. If retrieval still fails, use the download-only command printed in the local ComfyUI console. Run it from this plugin directory with the same Python environment and original key configuration. For example, replace TASK_UUID in `python nodes/rodin_api.py personal TASK_UUID` with the completed task ID (use `trial` for a trial job). It writes `rodin-TASK_UUID.glb` in the current directory. Keep task IDs private. The command never uploads an image or starts a job.
+
+Run the offline checks with `python -I tests/test_rodin.py` using requests, NumPy and Pillow, and `node tests/test_rodin_preview.mjs` using Node.js.
+
 ### 5. Optional: local 3D generation (no API keys, no credits)
 
 Download [`hunyuan_3d_v2.1.safetensors`](https://huggingface.co/Comfy-Org/hunyuan3D_2.1_repackaged/resolve/main/hunyuan_3d_v2.1.safetensors) (~7.4 GB) into `ComfyUI/models/checkpoints/` to use the `gameassetmake_local_hunyuan3d_*` workflows — 3D meshes are then generated entirely on your own GPU, nothing uploaded, no account needed.
@@ -251,7 +270,7 @@ The fastest way to try the pipeline: load one of the ready-made workflows from t
 
 | Workflow | What it makes | Engine |
 |---|---|---|
-| `gameassetmake_unreal.json` | **Universal 3D asset pipeline** (pick Tripo3D / Meshy / HiTem3D on the 3D Generator) | Unreal Engine 5 |
+| `gameassetmake_unreal.json` | **Universal 3D asset pipeline** (pick Tripo3D / Meshy / HiTem3D / Rodin on the 3D Generator) | Unreal Engine 5 |
 | `gameassetmake_unity.json` | Same universal pipeline | Unity |
 | `gameassetmake_terrain.json` / `_unity.json` | Walkable terrain **mesh** + ground texture, imported and placed | UE5 / Unity |
 | `gameassetmake_skydome.json` / `_unity.json` | 360° skydome HDRI, set up as sky sphere (UE) / skybox (Unity) | UE5 / Unity |
@@ -274,7 +293,7 @@ The universal workflows use the **🔁 Batch Concept Generator**, which loops ov
 
 1. **Plan the assets** — add **🎮 GameAssetMake Asset Planner**, type your concept prompt, pick one of 30+ `art_style` presets, and set `target_asset_count`. Optionally set the `rigging` and `character_pose` presets (both at the end of the optional inputs). It outputs `asset_manifest_json` and `prompt_list_json` — prompts are built for **one object per image, isolated on pure white**, with a rig-ready A-pose for anything that will be auto-rigged.
 2. **Generate 2D concepts** — feed `prompt_list_json` into the **🔁 Batch Concept Generator**, which loops over the prompts and renders one image per asset with per-item verification (**Z-Image Turbo recommended** — fast and the best at honoring "single object, isolated on white"). Don't wire the prompt list straight into a `CLIPTextEncode`: that collapses every asset into one prompt and every image then contains everything.
-3. **Review & approve** — connect the generated images and `asset_manifest_json` into **🖼️ GameAssetMake Asset Gallery & Approval UI**. Inspect each concept thumbnail, check the ones you want, toggle PBR texturing, and pick **Biped**/**Quadruped**/**None** rigging per asset. Click **Approve & Continue**. (The 3D provider — Tripo3D / Meshy / Hitem3D — is set globally on the 3D Generator node, not per asset.)
+3. **Review & approve** — connect the generated images and `asset_manifest_json` into **🖼️ GameAssetMake Asset Gallery & Approval UI**. Inspect each concept thumbnail, check the ones you want, toggle PBR texturing, and pick **Biped**/**Quadruped**/**None** rigging per asset. Click **Approve & Continue**. (The 3D provider — Tripo3D / Meshy / Hitem3D / Rodin — is set globally on the 3D Generator node, not per asset.)
 4. **Generate the 3D models** — wire `approved_assets_json` into **🧊 GameAssetMake 3D Generator**, pick your `engine`. It submits cloud tasks, polls for completion, downloads `.FBX`/`.GLB` files into `ComfyUI/output/3d_game_assets/`, and shows a results panel of every model returned by the API.
 5. **Preview and, if needed, re-roll a model** — click any card in that results panel to open an in-browser 3D viewer. If a model isn't what you wanted, adjust engine/format/topology/face count/texture/rig right there and click **Regenerate This Asset** — only that mesh reruns, reusing the same approved concept image.
 6. **Verify the engine bridge** — drop a **🔌 GameAssetMake Engine Connection Check** node (or just rely on the bridge nodes' own pre-send check) to confirm Unreal/Unity is running and reachable before sending assets.
@@ -321,7 +340,7 @@ The universal workflows use the **🔁 Batch Concept Generator**, which loops ov
 - [x] Character & rigging presets with rig-ready (A/T-pose) concept framing
 - [ ] Stamp building pads into the heightmap **before** the terrain mesh is built (today the pad is emitted for the engine, but the mesh is already built by the time placement runs — buildings sit at their footprint's average ground height, which is approximate on steep ground)
 - [ ] More layout templates (city block, harbour, mine, arena)
-- [ ] Additional cloud 3D backends (Rodin)
+- [x] Rodin image-to-GLB generation
 - [ ] Native Unreal Landscape creation (currently: mesh terrain + optional manual Landscape import)
 - [ ] In-gallery per-asset prompt re-roll (image stage — the 3D stage already supports this)
 - [ ] Direct Unreal Remote Control API material graph customization
